@@ -25,9 +25,9 @@ on:
         type: boolean
         default: true
       macos_runner:
-        description: macOS 运行器标签（macos-14 为 Intel，macos-latest 为 arm64）
+        description: macOS 运行器标签（本仓库只能用 macos-latest；macos-14 会被直接取消）
         required: true
-        default: macos-14
+        default: macos-latest
 
 permissions:
   contents: write

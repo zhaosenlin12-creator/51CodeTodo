@@ -36,7 +36,7 @@ fn check(app: &tauri::AppHandle) -> Result<(), String> {
     if let Some(count) = daily {
         app.notification()
             .builder()
-            .title("51CodeTodo 每日提醒")
+            .title("FreeportHub 每日提醒")
             .body(format!("今天有 {count} 个任务待{due_word}"))
             .show()
             .map_err(|_| "系统通知未能发送，请检查 Windows 通知设置".to_string())?;

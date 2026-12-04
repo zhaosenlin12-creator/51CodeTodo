@@ -21,7 +21,7 @@ import UpdatePanel from "./UpdatePanel";
 interface AppInfo {
   dataDirectory: string; theme: SettingsTheme; version: string; serviceMode: "byok" | "official";
   quickDueOptions: QuickDueSetting[]; customers: CustomerSetting[]; closeAction: "tray" | "exit"; floatingBallEnabled: boolean; customerLabel: string;
-  panelOpacity: number; windowLevel: string;
+  panelOpacity: number; windowLevel: string; platform?: string;
 }
 interface OpenRequest { taskId?: string; settings: boolean; pending?: boolean; requestId: number }
 const todoServices = createTodoServices(invoke);
@@ -303,25 +303,28 @@ export function AppShell() {
     }
   }
 
-  const closeLabel = info?.closeAction === "exit" ? "退出 51CodeTodo" : "收起到托盘";
+  const closeLabel = info?.closeAction === "exit" ? "退出 FreeportHub" : "收起到托盘";
+  const mobilePlatform = info?.platform === "ios" || info?.platform === "android";
   return <div className="pometodo-shell">
     <header className="pome-titlebar">
       <div className="pome-brand" data-tauri-drag-region>
         <img className="pome-mark" src={logoUrl} alt="" data-tauri-drag-region />
-        <span data-tauri-drag-region>51CodeTodo</span>
+        <span data-tauri-drag-region>FreeportHub</span>
       </div>
       <div className="pome-title-tools">
         {updateAvailable && <button className="pome-icon-button" aria-label="发现新版本" title="发现新版本" aria-pressed={updateOpen} onClick={() => setUpdateOpen(value => !value)}><Icon kind="update" /></button>}
-        <button className="pome-icon-button" aria-label={pinned ? "取消置顶" : "置顶窗口"} title={pinned ? "取消置顶" : "置顶窗口"} aria-pressed={pinned} disabled={savingPin} onClick={() => void togglePin()}><Icon kind="pin" /></button>
+        {!mobilePlatform && <button className="pome-icon-button" aria-label={pinned ? "取消置顶" : "置顶窗口"} title={pinned ? "取消置顶" : "置顶窗口"} aria-pressed={pinned} disabled={savingPin} onClick={() => void togglePin()}><Icon kind="pin" /></button>}
         <button className="pome-icon-button" aria-label="切换明暗主题" title="切换明暗主题" disabled={!info || savingTheme || updateOpen} onClick={() => void setTheme(theme === "dark" ? "light" : "dark")}><Icon kind="theme" /></button>
         <button ref={settingsButton} className="pome-icon-button" aria-label="设置" title="设置" disabled={!info || settingsOpen || todoBusy} onClick={() => { setSettingsFocusRequest(null); setSettingsOpen(true); }}><Icon kind="settings" /></button>
-        <span className="pome-title-divider" />
-        <button className="pome-icon-button" aria-label="最小化" title="最小化" onClick={() => void windowAction("minimize")}><Icon kind="minimize" /></button>
-        <button className="pome-icon-button pome-close-button" aria-label={closeLabel} title={closeLabel} onClick={() => void windowAction("close")}><Icon kind="close" /></button>
+        {!mobilePlatform && <>
+          <span className="pome-title-divider" />
+          <button className="pome-icon-button" aria-label="最小化" title="最小化" onClick={() => void windowAction("minimize")}><Icon kind="minimize" /></button>
+          <button className="pome-icon-button pome-close-button" aria-label={closeLabel} title={closeLabel} onClick={() => void windowAction("close")}><Icon kind="close" /></button>
+        </>}
       </div>
     </header>
     <main className="pome-content">
-      {startupError ? <section className="pome-startup-state" role="alert"><h1>未能打开本地数据</h1><p>{startupError}</p><p>请检查后重新启动 51CodeTodo，原数据文件会保留。</p></section>
+      {startupError ? <section className="pome-startup-state" role="alert"><h1>未能打开本地数据</h1><p>{startupError}</p><p>请检查后重新启动 FreeportHub，原数据文件会保留。</p></section>
         : info && info.serviceMode !== service.mode ? <section className="pome-startup-state" role="alert"><h1>程序组件不一致</h1><p>请重新安装完整版本，原数据文件会保留。</p></section>
         : info ? <>
           <div className="pome-page" hidden={settingsOpen || updateOpen} inert={settingsOpen || updateOpen || undefined}>

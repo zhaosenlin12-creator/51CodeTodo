@@ -785,7 +785,7 @@ export default function SettingsPage({ services, onBack, onChanged, floatingBall
       </div>
       <StatusBar hint={hint ?? "Esc 返回列表"} message={systemMessage ?? state.actionMessage}
         onDismiss={() => { if (systemMessage) onDismissSystemMessage?.(); else core.clearMessage(); }}>
-        <button className="pome-statusbar-version" type="button" title="检查更新" disabled={!onCheckUpdate || updateChecking} onClick={onCheckUpdate}>51CodeTodo {snapshot.version}</button>
+        <button className="pome-statusbar-version" type="button" title="检查更新" disabled={!onCheckUpdate || updateChecking} onClick={onCheckUpdate}>FreeportHub {snapshot.version}</button>
       </StatusBar>
 
       {confirm && (

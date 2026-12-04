@@ -1,0 +1,220 @@
+name: release-build
+
+# 手动触发：一次构建 macOS / iOS / Windows 安装包，并上传到指定 Release。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 目标 Release tag（例如 v0.1.6）
+        required: true
+        default: v0.1.6
+      upload:
+        description: 构建成功后上传到该 Release
+        type: boolean
+        default: true
+      macos:
+        description: 构建 macOS 通用版 DMG
+        type: boolean
+        default: true
+      ios:
+        description: 构建 iOS 未签名 IPA（免 Apple 账号）
+        type: boolean
+        default: true
+      windows:
+        description: 构建 Windows 安装包（NSIS）
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS universal dmg
+    if: ${{ inputs.macos }}
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: 安装前端依赖
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          key: macos-universal
+      - name: 构建 .app + .dmg（Apple Silicon + Intel 通用）
+        working-directory: app
+        run: |
+          pnpm exec tauri build \
+            --target universal-apple-darwin \
+            --bundles app,dmg \
+            --config '{"build":{"beforeBuildCommand":"pnpm build"}}'
+      - name: 收集产物
+        id: collect
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          mkdir -p out
+          cp app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/FreeportHub-${VER}-macos-universal.dmg"
+          ls -lh out
+          shasum -a 256 out/*.dmg | tee out/SHA256-macos.txt
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: 上传到 Release
+        if: ${{ inputs.upload }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes "FreeportHub $TAG"
+          fi
+          gh release upload "$TAG" out/FreeportHub-*-macos-universal.dmg --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'
+
+  ios:
+    name: iOS unsigned ipa
+    if: ${{ inputs.ios }}
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: 安装前端依赖
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          key: ios-device
+      - name: 生成 iOS 工程
+        working-directory: app
+        run: pnpm exec tauri ios init --ci
+      - name: 构建未签名 IPA（真机 arm64）
+        working-directory: app
+        run: |
+          set -euo pipefail
+          pnpm exec tauri ios build --ci --no-sign
+          echo '--- 产物 ---'
+          find src-tauri/gen/apple/build -name '*.ipa' -maxdepth 4 -print
+      - name: 收集产物
+        id: collect
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          mkdir -p out
+          IPA=$(find app/src-tauri/gen/apple/build -name '*.ipa' | head -1)
+          if [ -z "$IPA" ]; then echo "未找到 IPA 产物"; exit 1; fi
+          cp "$IPA" "out/FreeportHub-${VER}-ios-unsigned.ipa"
+          ls -lh out
+          shasum -a 256 out/*.ipa | tee out/SHA256-ios.txt
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: 上传到 Release
+        if: ${{ inputs.upload }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes "FreeportHub $TAG"
+          fi
+          gh release upload "$TAG" out/FreeportHub-*-ios-unsigned.ipa --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'
+
+  windows:
+    name: windows nsis
+    if: ${{ inputs.windows }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: 安装前端依赖
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+          key: windows-msvc
+      - name: 构建 NSIS 安装包
+        working-directory: app
+        shell: bash
+        run: |
+          pnpm exec tauri build --bundles nsis --config '{"build":{"beforeBuildCommand":"pnpm build"}}'
+      - name: 收集产物
+        id: collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          mkdir -p out
+          cp app/src-tauri/target/release/bundle/nsis/*.exe "out/FreeportHub-${VER}-setup.exe"
+          ls -lh out
+          sha256sum out/*.exe | tee out/SHA256-windows.txt
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-setup
+          path: out/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: 上传到 Release
+        if: ${{ inputs.upload }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes "FreeportHub $TAG"
+          fi
+          gh release upload "$TAG" out/FreeportHub-*-setup.exe --clobber
+          gh release view "$TAG" --json assets --jq '.assets[].name'

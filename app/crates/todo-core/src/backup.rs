@@ -135,7 +135,7 @@ pub fn prepare_backup(path: &Path) -> Result<PreparedBackup, String> {
         });
         if name != "tasks.json" && image_id.is_none() {
             return Err(
-                "这不是当前 PomeTodo 的任务备份；当前版本尚不支持旧 WPF 备份，请保留原备份文件"
+                "这不是当前 FreeportHub 的任务备份；当前版本尚不支持旧 WPF 备份，请保留原备份文件"
                     .into(),
             );
         }

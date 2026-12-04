@@ -1,4 +1,4 @@
-# 51CodeTodo
+# FreeportHub
 
 一款面向个人与小团队的轻量待办工具：本地记录、智能整理、动态表情浮球提醒，并可通过自建云端服务端实现多人事项同步与看板协作。
 
@@ -30,12 +30,12 @@
 
 普通用户直接在 [Releases 页面](https://github.com/zhaosenlin12-creator/51CodeTodo/releases/latest) 下载对应平台的安装包：
 
-- **Windows**：下载 `51CodeTodo-x.y.z-setup.exe`，双击安装，本地任务与设置会被保留。
-- **安卓**：下载 `51CodeTodo-android-arm64.apk`，传到手机安装（支持 arm64 真机）。
-- **macOS**：下载 `51CodeTodo-x.y.z-macos-universal.dmg`（Apple Silicon + Intel 通用），打开后把 `51CodeTodo` 拖进「应用程序」，要求 macOS 11+。
-  - 安装包未做 Apple 公证，首次打开需右键图标选「打开」，或执行 `xattr -dr com.apple.quarantine /Applications/51CodeTodo.app`。
+- **Windows**：下载 `FreeportHub-x.y.z-setup.exe`，双击安装，本地任务与设置会被保留。
+- **安卓**：下载 `FreeportHub-android-arm64.apk`（0.1.5 及更早版本的安卓包仍叫 `51CodeTodo-android-arm64.apk`），传到手机安装（支持 arm64 真机）。
+- **macOS**：下载 `FreeportHub-x.y.z-macos-universal.dmg`（Apple Silicon + Intel 通用），打开后把 `FreeportHub` 拖进「应用程序」，要求 macOS 11+。
+  - 安装包未做 Apple 公证，首次打开需右键图标选「打开」，或执行 `xattr -dr com.apple.quarantine /Applications/FreeportHub.app`。
   - macOS 版暂不含 Windows 专属能力（桌面表情浮球、托盘菜单/托盘收起、剪贴板截图 OCR）；关闭窗口后点 Dock 图标可重新唤出。
-- **iOS**：需 Mac + Xcode 自行打包，暂未提供 IPA。
+- **iOS**：下载 `FreeportHub-x.y.z-ios-unsigned.ipa`，用 Sideloadly / 爱思助手等工具配合自己的 Apple ID 重签名后安装（免费 Apple ID 有效期 7 天，付费开发者账号可长期使用）。
 
 ## 本地开发
 
@@ -61,6 +61,20 @@ cargo test -p pometodo-core --locked
 corepack pnpm tauri build --ci --bundles nsis
 ```
 
+### 打包 iOS IPA
+
+iOS 同样只能在 macOS 上构建（需要 Xcode）：
+
+```bash
+cd app
+corepack pnpm install --frozen-lockfile
+rustup target add aarch64-apple-ios
+corepack pnpm tauri ios init --ci          # 生成 src-tauri/gen/apple
+corepack pnpm tauri ios build --ci --no-sign   # 未签名 IPA，产物在 src-tauri/gen/apple/build/arm64/
+```
+
+未签名 IPA 需要用 Sideloadly、爱思助手、AltStore 之类的工具，配合自己的 Apple ID 重新签名后才能在真机安装；要出可直接分发的包，需要在仓库 Secrets 里配置 Apple 开发者证书与描述文件，再改用 `tauri ios build --export-method release-testing`。
+
 ### 打包 macOS DMG
 
 macOS 包只能在 macOS 上构建（需要 Xcode Command Line Tools），Windows 无法交叉编译 DMG。两种方式：
@@ -76,7 +90,7 @@ corepack pnpm tauri build --target universal-apple-darwin --bundles app,dmg
 
 方式二：在 GitHub 上跑 CI，无需自己的 Mac
 
-1. 打开仓库 Actions → `build-macos-dmg` → Run workflow；
+1. 打开仓库 Actions → `release-build` → Run workflow；
 2. 填 `tag`（例如 `v0.1.5`）、勾选 `upload`，运行；
 3. 构建完成后 DMG 会自动上传到该 Release，并附 SHA256 校验值。
 
@@ -92,7 +106,7 @@ corepack pnpm tauri build --target universal-apple-darwin --bundles app,dmg
 ## 目录结构
 
 ```
-51CodeTodo/
+FreeportHub/
 ├── app/                 # 桌面客户端（Tauri 2 + Rust + React 19 + Vite）
 │   ├── src/             # 前端界面与契约
 │   ├── crates/          # 核心 Rust 库（数据模型、存储、整理）

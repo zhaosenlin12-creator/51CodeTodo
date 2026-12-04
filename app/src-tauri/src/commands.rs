@@ -79,6 +79,7 @@ pub struct AppInfo {
     floating_ball_enabled: bool,
     panel_opacity: u8,
     window_level: String,
+    platform: &'static str,
 }
 
 #[tauri::command]
@@ -95,6 +96,7 @@ pub async fn pometodo_app_info(app: tauri::AppHandle) -> Result<AppInfo, String>
             floating_ball_enabled: settings.floating_ball_enabled,
             panel_opacity: settings.panel_opacity,
             window_level: settings.window_level,
+            platform: std::env::consts::OS,
             customers: storage.repo.customers()?,
             version,
         })

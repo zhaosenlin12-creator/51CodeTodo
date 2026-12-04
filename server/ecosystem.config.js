@@ -1,10 +1,10 @@
 // PM2 配置文件：宝塔 PM2 常驻时使用。
-// 用法：pm2 start ecosystem.config.js；改完令牌/端口后 pm2 restart 51codetodo-sync。
+// 用法：pm2 start ecosystem.config.js；改完令牌/端口后 pm2 restart freeporthub-sync。
 // 注意：ACCESS_TOKEN 必须换成自己的强随机令牌，不要照抄占位符提交到公开仓库。
 module.exports = {
   apps: [
     {
-      name: "51codetodo-sync",
+      name: "freeporthub-sync",
       script: "index.js",
       env: {
         NODE_ENV: "production",

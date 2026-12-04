@@ -188,9 +188,9 @@ pub async fn pometodo_export_backup(app: tauri::AppHandle) -> Result<Option<Expo
             .dialog()
             .file()
             .set_title("导出任务和截图备份")
-            .add_filter("PomeTodo 备份", &["zip"])
+            .add_filter("FreeportHub 备份", &["zip"])
             .set_file_name(format!(
-                "PomeTodo-{}.zip",
+                "FreeportHub-{}.zip",
                 chrono::Local::now().format("%Y%m%d-%H%M%S")
             ))
             .blocking_save_file()
@@ -221,10 +221,10 @@ pub async fn pometodo_export_markdown(app: tauri::AppHandle) -> Result<Option<Ex
         app_copy
             .dialog()
             .file()
-            .set_title("导出 PomeTodo Markdown")
-            .add_filter("PomeTodo Markdown", &["md"])
+            .set_title("导出 FreeportHub Markdown")
+            .add_filter("FreeportHub Markdown", &["md"])
             .set_file_name(format!(
-                "PomeTodo-{}.md",
+                "FreeportHub-{}.md",
                 chrono::Local::now().format("%Y%m%d-%H%M%S")
             ))
             .blocking_save_file()
@@ -261,8 +261,8 @@ pub async fn pometodo_choose_backup_import(
         let selected = app_copy
             .dialog()
             .file()
-            .set_title("导入 PomeTodo 任务备份")
-            .add_filter("PomeTodo 备份", &["zip"])
+            .set_title("导入 FreeportHub 任务备份")
+            .add_filter("FreeportHub 备份", &["zip"])
             .blocking_pick_file();
         let Some(selected) = selected else {
             return Ok(None);

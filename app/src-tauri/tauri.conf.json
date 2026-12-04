@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "51CodeTodo",
-  "version": "0.1.5",
+  "productName": "FreeportHub",
+  "version": "0.1.6",
   "identifier": "com.pome.todo",
   "build": {
     "beforeDevCommand": "corepack pnpm dev",
@@ -13,7 +13,7 @@
     "windows": [{
       "label": "main",
       "visible": false,
-      "title": "51CodeTodo 待办",
+      "title": "FreeportHub 待办",
       "width": 460,
       "height": 860,
       "minWidth": 400,

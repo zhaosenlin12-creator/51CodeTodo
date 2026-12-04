@@ -1,5 +1,5 @@
 /**
- * 51CodeTodo 团队同步服务端（零依赖，仅用 Node.js 内置模块）。
+ * FreeportHub 团队同步服务端（零依赖，仅用 Node.js 内置模块）。
  *
  * 设计：公网部署在宝塔（Node 项目 + PM2），本机与云端同构。
  * 持久化：data/board.json（小团队够用；原子写入，崩溃不写坏）。
@@ -296,5 +296,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`51CodeTodo sync server listening on http://${HOST}:${PORT}`);
+  console.log(`FreeportHub sync server listening on http://${HOST}:${PORT}`);
 });

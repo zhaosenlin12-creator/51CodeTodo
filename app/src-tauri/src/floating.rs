@@ -265,7 +265,7 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
         "floating",
         WebviewUrl::App("index.html?window=floating".into()),
     )
-    .title("51CodeTodo 浮球")
+    .title("FreeportHub 浮球")
     .inner_size(COLLAPSED_WIDTH, COLLAPSED_HEIGHT)
     .decorations(false)
     .transparent(true)
@@ -281,7 +281,7 @@ pub fn create(app: &tauri::AppHandle) -> tauri::Result<()> {
         "floating-preview",
         WebviewUrl::App("index.html?window=floating-preview".into()),
     )
-    .title("51CodeTodo 浮球预览")
+    .title("FreeportHub 浮球预览")
     .inner_size(EXPANDED_WIDTH, EXPANDED_HEIGHT - COLLAPSED_HEIGHT)
     .decorations(false)
     .transparent(true)

@@ -3,7 +3,7 @@ use chrono::DateTime;
 use crate::models::{TodoStatus, TodoTask};
 
 /// 导出 Markdown：先校验所有时间戳可解析（安装版遇无效时间直接报错），
-/// 再生成「# PomeTodo 任务清单」+ 汇总表（| 项目 | 数量 |）+ 分组任务清单。
+/// 再生成「# FreeportHub 任务清单」+ 汇总表（| 项目 | 数量 |）+ 分组任务清单。
 pub fn render_markdown(tasks: &[TodoTask]) -> Result<String, String> {
     for task in tasks {
         validate_timestamp("接收时间", &task.received_at)?;
@@ -17,7 +17,7 @@ pub fn render_markdown(tasks: &[TodoTask]) -> Result<String, String> {
     let completed = tasks.iter().filter(|t| t.status == TodoStatus::Completed).count();
 
     let mut out = String::new();
-    out.push_str("# PomeTodo 任务清单\n\n");
+    out.push_str("# FreeportHub 任务清单\n\n");
     out.push_str("## 汇总\n\n");
     out.push_str("| 项目 | 数量 |\n| --- | --- |\n");
     out.push_str(&format!("| 未完成 | {pending} |\n"));
@@ -127,7 +127,7 @@ mod tests {
             task("3", TodoStatus::Completed, None, Some("2026-09-07T12:00:00+08:00")),
         ])
         .unwrap();
-        assert!(md.starts_with("# PomeTodo 任务清单"));
+        assert!(md.starts_with("# FreeportHub 任务清单"));
         assert!(md.contains("| 项目 | 数量 |"));
         assert!(md.contains("| 未完成 | 1 |"));
         assert!(md.contains("| 进行中 | 1 |"));

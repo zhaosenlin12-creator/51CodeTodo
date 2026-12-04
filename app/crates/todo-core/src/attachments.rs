@@ -47,7 +47,7 @@ impl AttachmentStore {
             .canonicalize()
             .map_err(|_| "截图不存在或已被移动".to_string())?;
         if resolved.parent() != Some(self.root.as_path()) || !resolved.is_file() {
-            return Err("只能读取 PomeTodo 保存的截图".into());
+            return Err("只能读取 FreeportHub 保存的截图".into());
         }
         Ok(resolved)
     }

@@ -47,7 +47,7 @@ export function ContextMenu() {
       }
     }}>
     <div ref={panel} tabIndex={-1} className="pome-context-panel" role="menu" aria-label={menu.floating ? "浮球菜单" : "托盘菜单"}>
-      {!menu.floating && <button role="menuitem" onClick={() => void act("main")}>{menu.mainVisible ? "隐藏到托盘" : "打开 51CodeTodo"}</button>}
+      {!menu.floating && <button role="menuitem" onClick={() => void act("main")}>{menu.mainVisible ? "隐藏到托盘" : "打开 FreeportHub"}</button>}
       <button role="menuitem" onClick={() => void act("floating")}>{menu.floating || menu.floatingEnabled ? "隐藏浮球" : "显示浮球"}</button>
       <div role="separator" />
       <button role="menuitem" onClick={() => void act("settings")}>设置...</button>

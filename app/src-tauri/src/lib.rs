@@ -122,9 +122,9 @@ pub fn run() {
             .plugin(
                 tauri_plugin_autostart::Builder::new()
                     .app_name(if cfg!(debug_assertions) {
-                        "51CodeTodo Development"
+                        "FreeportHub Development"
                     } else {
-                        "51CodeTodo"
+                        "FreeportHub"
                     })
                     .arg("--autostart")
                     .build(),
@@ -173,7 +173,7 @@ pub fn run() {
             #[cfg(windows)]
             TrayIconBuilder::new()
                 .icon(app_icon())
-                .tooltip("51CodeTodo 待办")
+                .tooltip("FreeportHub 待办")
                 .show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, event| {
                     if let TrayIconEvent::Click {

@@ -12,8 +12,8 @@ button > svg { display: block; flex-shrink: 0; }
 *::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 2px; }
 *::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 html, body, #root { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-body { color: var(--pome-text); background: var(--pome-bg); }
-.pometodo-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+body { color: var(--pome-text); background: var(--pome-bg); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+.pometodo-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom, 0px); }
 .pometodo-shell > .pome-titlebar { flex: 0 0 36px; display: flex; align-items: center; border-bottom: 1px solid var(--separator); background: var(--input-bg); user-select: none; padding-top: env(safe-area-inset-top); }
 .pome-brand { display: flex; align-items: center; gap: 8px; flex: 1; height: 100%; padding-left: 12px; font-size: 12.5px; font-weight: 600; min-width: 0; color: var(--text-secondary); }
 .pome-mark { display: block; width: 16px; height: 16px; border-radius: 4px; object-fit: contain; }
@@ -35,3 +35,8 @@ body { color: var(--pome-text); background: var(--pome-bg); }
 .pome-startup-state p { color: var(--pome-muted); overflow-wrap: anywhere; font-size: 14px; }
 .pome-action-error { position: fixed; bottom: 18px; left: 18px; right: 18px; z-index: 1100; display: flex; align-items: center; gap: 8px; padding: 12px 14px; font-size: 13px; line-height: 1.5; border: 1px solid #dc6666; border-radius: 10px; background: var(--pome-panel); box-shadow: 0 4px 18px rgba(0, 0, 0, .12); }
 .pome-action-error button { margin-left: auto; border: 0; background: transparent; color: inherit; font-size: 20px; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .pometodo-shell > .pome-titlebar { padding-top: calc(6px + env(safe-area-inset-top, 0px)); min-height: 36px; height: auto; box-sizing: border-box; }
+  .pome-brand { padding-left: 12px; }
+}

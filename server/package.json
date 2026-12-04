@@ -2,7 +2,7 @@
   "name": "51codetodo-sync-server",
   "version": "0.1.0",
   "private": true,
-  "description": "51CodeTodo 团队同步服务端（零依赖，Node.js 内置模块）",
+  "description": "FreeportHub 团队同步服务端（零依赖，Node.js 内置模块）",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

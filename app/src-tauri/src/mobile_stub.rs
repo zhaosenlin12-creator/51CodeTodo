@@ -150,26 +150,31 @@ pub async fn pometodo_menu_action(_action: String) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(mobile)]
 #[tauri::command]
 pub async fn pometodo_choose_directory() -> Result<Option<()>, String> {
     Err("移动端使用应用私有目录，无需手动选择文件夹".into())
 }
 
+#[cfg(mobile)]
 #[tauri::command]
 pub async fn pometodo_apply_directory() -> Result<(), String> {
     Err("移动端暂不支持切换数据目录".into())
 }
 
+#[cfg(mobile)]
 #[tauri::command]
 pub async fn pometodo_export_backup() -> Result<Option<()>, String> {
     Err("移动端暂不支持本地备份导出".into())
 }
 
+#[cfg(mobile)]
 #[tauri::command]
 pub async fn pometodo_export_markdown() -> Result<Option<()>, String> {
     Err("移动端暂不支持导出 Markdown".into())
 }
 
+#[cfg(mobile)]
 #[tauri::command]
 pub async fn pometodo_choose_backup_import() -> Result<Option<()>, String> {
     Err("移动端暂不支持从本地文件导入备份".into())

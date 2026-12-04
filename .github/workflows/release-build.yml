@@ -32,10 +32,6 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: release-build-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   macos:
     name: macOS universal dmg

@@ -32,6 +32,9 @@
 
 - **Windows**：下载 `51CodeTodo-x.y.z-setup.exe`，双击安装，本地任务与设置会被保留。
 - **安卓**：下载 `51CodeTodo-android-arm64.apk`，传到手机安装（支持 arm64 真机）。
+- **macOS**：下载 `51CodeTodo-x.y.z-macos-universal.dmg`（Apple Silicon + Intel 通用），打开后把 `51CodeTodo` 拖进「应用程序」，要求 macOS 11+。
+  - 安装包未做 Apple 公证，首次打开需右键图标选「打开」，或执行 `xattr -dr com.apple.quarantine /Applications/51CodeTodo.app`。
+  - macOS 版暂不含 Windows 专属能力（桌面表情浮球、托盘菜单/托盘收起、剪贴板截图 OCR）；关闭窗口后点 Dock 图标可重新唤出。
 - **iOS**：需 Mac + Xcode 自行打包，暂未提供 IPA。
 
 ## 本地开发
@@ -57,6 +60,25 @@ cargo test -p pometodo-core --locked
 # 打包 NSIS 安装包
 corepack pnpm tauri build --ci --bundles nsis
 ```
+
+### 打包 macOS DMG
+
+macOS 包只能在 macOS 上构建（需要 Xcode Command Line Tools），Windows 无法交叉编译 DMG。两种方式：
+
+```bash
+# 方式一：本机（Mac）构建通用版 DMG（Apple Silicon + Intel）
+cd app
+corepack pnpm install --frozen-lockfile
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+corepack pnpm tauri build --target universal-apple-darwin --bundles app,dmg
+# 产物：app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+```
+
+方式二：在 GitHub 上跑 CI，无需自己的 Mac
+
+1. 打开仓库 Actions → `build-macos-dmg` → Run workflow；
+2. 填 `tag`（例如 `v0.1.5`）、勾选 `upload`，运行；
+3. 构建完成后 DMG 会自动上传到该 Release，并附 SHA256 校验值。
 
 ## 团队同步服务端部署
 

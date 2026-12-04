@@ -38,6 +38,22 @@ use std::sync::Arc;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 
+/// macOS 没有托盘，窗口隐藏后只能靠 Dock 点击恢复，因此必须处理 Reopen 事件。
+#[cfg(all(not(windows), desktop))]
+fn install_desktop_shell<R: tauri::Runtime>(app: &mut tauri::App<R>) {
+    #[cfg(target_os = "macos")]
+    {
+        // 默认菜单提供“编辑”菜单，WebView 的 ⌘C/⌘V/⌘A 依赖它；失败也不阻塞启动。
+        if let Ok(menu) = tauri::menu::Menu::default(app.handle()) {
+            let _ = app.set_menu(menu);
+        }
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 fn show_window(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         #[cfg(windows)]
@@ -57,6 +73,7 @@ fn app_icon() -> tauri::image::Image<'static> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[allow(unused_mut)]
     let mut builder = tauri::Builder::default();
     #[cfg(windows)]
     {
@@ -75,7 +92,7 @@ pub fn run() {
                 show_window(app)
             }));
     }
-    builder
+    let builder = builder
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
@@ -160,6 +177,8 @@ pub fn run() {
                     let _ = window.set_focus();
                 }
             }
+            #[cfg(all(not(windows), desktop))]
+            install_desktop_shell(app);
             auto_backup::run_on_start(app.handle());
             reminders::start(app.handle().clone());
             sync::start(app.handle().clone());
@@ -284,7 +303,62 @@ pub fn run() {
                 sync::pometodo_sync_now,
                 sync::pometodo_sync_members,
             ];
-            #[cfg(not(windows))]
+            #[cfg(all(not(windows), desktop))]
+            let shared: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
+                updates::pometodo_check_update,
+                updates::pometodo_download_update,
+                updates::pometodo_install_update,
+                commands::pometodo_app_info,
+                settings_commands::pometodo_settings_load,
+                settings_commands::pometodo_settings_update,
+                settings_commands::pometodo_customer_rename,
+                settings_commands::pometodo_customer_hide,
+                settings_commands::pometodo_key_save,
+                settings_commands::pometodo_key_clear,
+                file_commands::pometodo_choose_directory,
+                file_commands::pometodo_apply_directory,
+                file_commands::pometodo_export_backup,
+                file_commands::pometodo_export_markdown,
+                file_commands::pometodo_choose_backup_import,
+                file_commands::pometodo_import_backup,
+                mobile_stub::pometodo_float_expand,
+                mobile_stub::pometodo_float_present,
+                mobile_stub::pometodo_float_preview_state,
+                mobile_stub::pometodo_float_menu,
+                mobile_stub::pometodo_open_main,
+                mobile_stub::pometodo_menu_snapshot,
+                mobile_stub::pometodo_menu_present,
+                mobile_stub::pometodo_menu_action,
+                commands::pometodo_set_theme,
+                commands::pometodo_list_tasks,
+                commands::pometodo_create_task,
+                commands::pometodo_update_task,
+                commands::pometodo_set_status,
+                commands::pometodo_set_urgent,
+                commands::pometodo_set_assignee,
+                commands::pometodo_archive_task,
+                commands::pometodo_unarchive_task,
+                commands::pometodo_set_reminder,
+                commands::pometodo_poll_reminders,
+                commands::pometodo_snooze_reminder,
+                commands::pometodo_cancel_reminder,
+                commands::pometodo_delete_task,
+                commands::pometodo_attachment_data_url,
+                commands::pometodo_open_attachment,
+                mobile_stub::pometodo_recognize_clipboard,
+                mobile_stub::pometodo_recognize_attachment,
+                mobile_stub::pometodo_arrange_text,
+                smart_arrange::pometodo_smart_arrange_state,
+                smart_arrange::pometodo_set_smart_arrange,
+                mobile_stub::pometodo_save_clipboard_attachment,
+                mobile_stub::pometodo_import_attachment,
+                sync::pometodo_sync_config_get,
+                sync::pometodo_sync_config_update,
+                sync::pometodo_sync_join,
+                sync::pometodo_sync_now,
+                sync::pometodo_sync_members,
+            ];
+            #[cfg(all(not(windows), mobile))]
             let shared: fn(tauri::ipc::Invoke<tauri::Wry>) -> bool = tauri::generate_handler![
                 updates::pometodo_check_update,
                 updates::pometodo_download_update,
@@ -346,7 +420,29 @@ pub fn run() {
                 }
                 shared(request)
             }
-        })
-        .run(tauri::generate_context!())
-        .expect("PomeTodo 无法启动");
+        });
+
+    #[cfg(any(windows, mobile))]
+    {
+        builder
+            .run(tauri::generate_context!())
+            .expect("PomeTodo 无法启动");
+    }
+
+    #[cfg(all(not(windows), desktop))]
+    {
+        let app = builder
+            .build(tauri::generate_context!())
+            .expect("PomeTodo 无法启动");
+        app.run(|app_handle, event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_window(app_handle);
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = (app_handle, event);
+            }
+        });
+    }
 }

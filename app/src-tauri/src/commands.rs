@@ -291,7 +291,16 @@ pub async fn pometodo_open_attachment(app: tauri::AppHandle, path: String) -> Re
         }
         Ok(())
     }
-    #[cfg(not(windows))]
+    #[cfg(all(not(windows), target_os = "macos"))]
+    {
+        // 只把已校验过的 PNG 路径交给系统默认图片应用。
+        std::process::Command::new("open")
+            .arg(&image)
+            .status()
+            .map_err(|_| "无法调用系统看图应用，请检查默认图片应用".to_string())?;
+        Ok(())
+    }
+    #[cfg(all(not(windows), not(target_os = "macos")))]
     {
         let _ = image;
         Err("当前平台不支持系统看图".into())

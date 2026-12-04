@@ -101,7 +101,7 @@ pub struct ExportResult {
     message: String,
 }
 
-#[cfg(windows)]
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn pometodo_choose_directory(
     app: tauri::AppHandle,
@@ -149,7 +149,7 @@ pub async fn pometodo_choose_directory(
     .await
 }
 
-#[cfg(windows)]
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn pometodo_apply_directory(
     app: tauri::AppHandle,
@@ -179,7 +179,7 @@ pub async fn pometodo_apply_directory(
     .await
 }
 
-#[cfg(windows)]
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn pometodo_export_backup(app: tauri::AppHandle) -> Result<Option<ExportResult>, String> {
     let app_copy = app.clone();
@@ -213,7 +213,7 @@ pub async fn pometodo_export_backup(app: tauri::AppHandle) -> Result<Option<Expo
     .await
 }
 
-#[cfg(windows)]
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn pometodo_export_markdown(app: tauri::AppHandle) -> Result<Option<ExportResult>, String> {
     let app_copy = app.clone();
@@ -250,7 +250,7 @@ pub async fn pometodo_export_markdown(app: tauri::AppHandle) -> Result<Option<Ex
     .await
 }
 
-#[cfg(windows)]
+#[cfg(desktop)]
 #[tauri::command]
 pub async fn pometodo_choose_backup_import(
     app: tauri::AppHandle,

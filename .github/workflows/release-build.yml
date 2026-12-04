@@ -7,7 +7,7 @@ on:
       tag:
         description: 目标 Release tag（例如 v0.1.6）
         required: true
-        default: v0.1.6
+        default: v0.1.7
       upload:
         description: 构建成功后上传到该 Release
         type: boolean

@@ -38,6 +38,44 @@ use std::sync::Arc;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
 
+/// macOS：窗口按配置的 460×1000 创建，在 900 高的屏幕上会超出屏幕，
+/// 标题栏按钮跑到屏幕外、底部按钮被 Dock 覆盖。这里把窗口收进当前显示器的可用区域。
+#[cfg(all(not(windows), desktop))]
+fn fit_window_to_work_area<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    let monitor = window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| window.primary_monitor().ok().flatten());
+    let Some(monitor) = monitor else {
+        return;
+    };
+    let scale = if monitor.scale_factor() > 0.0 {
+        monitor.scale_factor()
+    } else {
+        1.0
+    };
+    let area = monitor.work_area();
+    let area_x = area.position.x as f64 / scale;
+    let area_y = area.position.y as f64 / scale;
+    let area_width = area.size.width as f64 / scale;
+    let area_height = area.size.height as f64 / scale;
+    if area_width < 320.0 || area_height < 360.0 {
+        return;
+    }
+    let outer = window.outer_size().ok();
+    let current_width = outer.map_or(460.0, |size| size.width as f64 / scale);
+    let current_height = outer.map_or(860.0, |size| size.height as f64 / scale);
+    let target_width = current_width.min(area_width - 16.0).max(320.0);
+    let target_height = current_height.min(area_height - 16.0).max(360.0);
+    if (target_width - current_width).abs() > 1.0 || (target_height - current_height).abs() > 1.0 {
+        let _ = window.set_size(tauri::LogicalSize::new(target_width, target_height));
+    }
+    let x = area_x + (area_width - target_width) / 2.0;
+    let y = area_y + (area_height - target_height) / 2.0;
+    let _ = window.set_position(tauri::LogicalPosition::new(x.round(), y.round()));
+}
+
 /// macOS 没有托盘，窗口隐藏后只能靠 Dock 点击恢复，因此必须处理 Reopen 事件。
 #[cfg(all(not(windows), desktop))]
 fn install_desktop_shell<R: tauri::Runtime>(app: &mut tauri::App<R>) {
@@ -49,7 +87,10 @@ fn install_desktop_shell<R: tauri::Runtime>(app: &mut tauri::App<R>) {
         }
     }
     if let Some(window) = app.get_webview_window("main") {
+        fit_window_to_work_area(&window);
         let _ = window.show();
+        // 隐藏状态下个别平台拿不到显示器信息，显示后再收敛一次，值和上面一致时不会有位移。
+        fit_window_to_work_area(&window);
         let _ = window.set_focus();
     }
 }

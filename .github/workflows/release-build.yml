@@ -24,6 +24,10 @@ on:
         description: 构建 Windows 安装包（NSIS）
         type: boolean
         default: true
+      macos_runner:
+        description: macOS 运行器标签（macos-14 为 Intel，macos-latest 为 arm64）
+        required: true
+        default: macos-14
 
 permissions:
   contents: write
@@ -36,7 +40,7 @@ jobs:
   macos:
     name: macOS universal dmg
     if: ${{ inputs.macos }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.macos_runner }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -97,7 +101,7 @@ jobs:
   ios:
     name: iOS unsigned ipa
     if: ${{ inputs.ios }}
-    runs-on: macos-latest
+    runs-on: ${{ inputs.macos_runner }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4

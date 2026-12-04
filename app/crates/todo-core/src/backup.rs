@@ -154,7 +154,7 @@ pub fn prepare_backup(path: &Path) -> Result<PreparedBackup, String> {
         if name == "tasks.json" {
             let data: Manifest = serde_json::from_slice(&bytes).map_err(|_| "备份任务格式无效")?;
             if data.format != "pometodo-backup" || data.version != 1 {
-                return Err("备份版本不兼容，请使用对应版本的 PomeTodo".into());
+                return Err("备份版本不兼容，请使用对应版本的 FreeportHub".into());
             }
             manifest = Some(data);
         } else if let Some(id) = image_id {

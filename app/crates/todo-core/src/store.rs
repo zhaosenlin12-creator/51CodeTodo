@@ -440,7 +440,7 @@ impl TodoRepository {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .map_err(storage_error)?;
         if version > 4 {
-            return Err("这份数据来自较新的 PomeTodo，请更新软件后打开".into());
+            return Err("这份数据来自较新的 FreeportHub，请更新软件后打开".into());
         }
         if version == 0 {
             let tables: i64 = conn.query_row(

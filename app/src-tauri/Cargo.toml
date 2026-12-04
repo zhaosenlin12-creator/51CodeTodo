@@ -1,6 +1,6 @@
 [package]
 name = "pometodo-desktop"
-version = "0.1.4"
+version = "0.1.7"
 edition = "2021"
 publish = false
 license = "GPL-3.0-only"

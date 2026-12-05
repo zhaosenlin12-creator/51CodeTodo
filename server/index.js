@@ -31,6 +31,9 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 }
 const HOST = process.env.HOST || "0.0.0.0";
 const ACCESS_TOKEN = process.env.ACCESS_TOKEN || "";
+// 默认不下发任何 CORS 头（客户端是 Tauri 原生请求，不需要）。
+// 以后真要做网页版客户端时，再设 CORS_ORIGIN=https://你的网页域名 或 *
+const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const BOARD_FILE = path.join(DATA_DIR, "board.json");
 const MAX_BODY = 1_000_000;
@@ -91,14 +94,29 @@ function newId(prefix) {
   return `${prefix}_${crypto.randomBytes(8).toString("hex")}`;
 }
 
-function json(res, code, payload) {
-  const body = JSON.stringify(payload);
-  res.writeHead(code, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
+function corsHeaders() {
+  if (!CORS_ORIGIN) return {};
+  return {
+    "Access-Control-Allow-Origin": CORS_ORIGIN,
+    Vary: "Origin",
     "Access-Control-Allow-Headers": "Content-Type, x-access-token",
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  });
+  };
+}
+
+function json(res, code, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(
+    code,
+    Object.assign(
+      {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+      corsHeaders()
+    )
+  );
   res.end(body);
 }
 
@@ -160,11 +178,7 @@ function authorized(req) {
 
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") {
-    res.writeHead(204, {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, x-access-token",
-      "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-    });
+    res.writeHead(204, corsHeaders());
     return res.end();
   }
   const url = new URL(req.url, "http://x");

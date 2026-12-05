@@ -137,6 +137,7 @@ function sendJson(res, code, payload) {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": "max-age=31536000",
   });
   res.end(body);
 }
@@ -148,6 +149,7 @@ function html(res, code, body) {
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000",
   });
   res.end(body);
 }

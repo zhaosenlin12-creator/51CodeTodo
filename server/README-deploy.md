@@ -113,6 +113,57 @@ location / {
 - 恢复：停掉 PM2（`pm2 stop freeporthub-sync`），用备份覆盖 `data/board.json`，再 `pm2 start`。
 - 注意：`board.json` 损坏时服务端会返回 500 并拒绝用空板覆盖，避免把现有数据静默冲掉；此时用备份恢复，不要直接删文件。
 
+## 六·补、管理后台（/admin）
+
+服务端自带一个零依赖的网页后台，和同步接口同域名同端口，**Nginx 反代不用改配置**。
+
+### 开启
+
+在 `ecosystem.config.js` 的 `env` 里加两行（或改已有值），然后重启：
+
+```js
+ADMIN_USER: "admin",
+ADMIN_PASSWORD: "换成你自己的强密码",
+```
+
+```bash
+pm2 delete freeporthub-sync-xxx
+pm2 start ecosystem.config.js
+pm2 save
+```
+
+> `ADMIN_PASSWORD` 留空时后台整体关闭（访问 `/admin` 返回 404），默认就是关闭状态。
+
+### 访问
+
+`https://你的域名/admin` → 输入上面配置的用户名/密码。
+
+能做的事：
+- **成员**：改名、移除（移除后其任务仍保留，只是不再出现在成员列表）
+- **任务**：单条删除（写墓碑，所有客户端下次同步一起删）、或一键清空全部任务（保留成员）
+- **重置团队**：成员 + 任务全清、rev 归零（用于上线前清测试数据）
+
+### 安全说明
+
+- 后台口令与团队 `ACCESS_TOKEN` **完全独立**，页面/接口都不会回显令牌；
+- 会话 Cookie 为 `HttpOnly + SameSite=Strict + HMAC 签名`，8 小时过期；写操作要求 `x-csrf` 头（双提交校验），防跨站伪造；
+- 登录按 IP 限速：5 分钟内 6 次失败后返回 429；
+- 想再加一层，可在宝塔站点配置里对 `/admin` 加 IP 白名单：
+  ```nginx
+  location /admin {
+      allow 你的固定IP;
+      deny all;
+      proxy_pass http://127.0.0.1:3171;
+      proxy_set_header Host $host;
+  }
+  ```
+
+### 注意
+
+- 「清空任务」写的是墓碑，客户端同步后本地也会删；但**客户端本地还留着、且从未同步过的任务**，会在下次同步被重新推上来（服务端无法分辨），需要在那台设备上删掉；
+- 「重置团队」后所有人需要重新「加入团队」（成员记录没了）；
+- 后台改的是 `data/board.json`，与客户端推送走同一套 `updatedAt + rev` 合并规则，不会出现互相覆盖。
+
 ## 七、接口速查
 所有接口在设置了 `ACCESS_TOKEN` 后都要鉴权（含 GET），带头 `x-access-token: 令牌`，或 URL 加 `?token=`（仅联调）。
 

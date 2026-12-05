@@ -13,6 +13,9 @@ module.exports = {
         HOST: "127.0.0.1",
         PORT: "3170",
         ACCESS_TOKEN: "请替换成你自己的强随机令牌（openssl rand -base64 24）",
+        // 管理后台：访问 https://你的域名/admin；ADMIN_PASSWORD 留空 = 不启用后台
+        ADMIN_USER: "admin",
+        ADMIN_PASSWORD: "",
       },
     },
   ],

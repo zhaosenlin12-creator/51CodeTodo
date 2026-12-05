@@ -20,6 +20,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const admin = require("./admin");
 const crypto = require("crypto");
 
 // 默认端口取 ≥3100 的 3170，避开服务器上常见的 3000；可用环境变量 PORT 覆盖。
@@ -159,9 +160,21 @@ const server = http.createServer(async (req, res) => {
     });
     return res.end();
   }
-  if (!authorized(req)) return json(res, 401, { error: "未授权" });
-
   const url = new URL(req.url, "http://x");
+
+  // 管理后台走独立的口令 + 会话，不受团队令牌约束；未配置 ADMIN_PASSWORD 时整体关闭。
+  if (url.pathname === "/admin" || url.pathname.indexOf("/admin/") === 0) {
+    return admin.handle(req, res, {
+      url: url,
+      json: json,
+      loadBoard: loadBoard,
+      saveBoard: saveBoard,
+      withWrite: withWrite,
+      readBody: readBody,
+    });
+  }
+
+  if (!authorized(req)) return json(res, 401, { error: "未授权" });
   try {
     if (req.method === "GET" && url.pathname === "/health") {
       const board = loadBoard();

@@ -16,6 +16,8 @@
  */
 
 const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
 
 const COOKIE = "ph_admin";
 const CSRF_COOKIE = "ph_csrf";
@@ -48,6 +50,47 @@ function enabled() {
 
 function sign(payload) {
   return crypto.createHmac("sha256", ADMIN_SECRET).update(payload).digest("base64url");
+}
+
+const AUDIT_MAX_BYTES = 5 * 1024 * 1024;
+
+function audit(ctx, req, user, action, target, result) {
+  try {
+    const dir = ctx.dataDir || path.join(__dirname, "data");
+    fs.mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, "audit.log");
+    try {
+      const st = fs.statSync(file);
+      if (st.size > AUDIT_MAX_BYTES) fs.renameSync(file, file + ".1");
+    } catch (_) {}
+    const line =
+      JSON.stringify({
+        ts: new Date().toISOString(),
+        ip: clientIp(req),
+        user: user || "-",
+        action: action,
+        target: target || "",
+        result: result || "ok",
+      }) + "\n";
+    fs.appendFileSync(file, line, "utf8");
+  } catch (_) {}
+}
+
+function readAudit(ctx, limit) {
+  try {
+    const file = path.join(ctx.dataDir || path.join(__dirname, "data"), "audit.log");
+    const raw = fs.readFileSync(file, "utf8");
+    const lines = raw.split("\n").filter(Boolean);
+    const out = [];
+    for (let i = lines.length - 1; i >= 0 && out.length < limit; i--) {
+      try {
+        out.push(JSON.parse(lines[i]));
+      } catch (_) {}
+    }
+    return out;
+  } catch (_) {
+    return [];
+  }
 }
 
 function ownProp(obj, key) {
@@ -265,11 +308,24 @@ const PANEL_JS = [
   "  }).join('') || '<tr><td colspan=\"5\" class=\"muted\">暂无任务</td></tr>';",
   "  document.getElementById('tasks').innerHTML = th;",
   "}",
+  "function renderAudit(list){",
+  "  var rows = (list || []).map(function(e){",
+  "    return '<tr><td class=\"muted\">' + esc((e.ts || '').replace('T',' ').slice(0,19)) + '</td>' +",
+  "      '<td class=\"muted\">' + esc(e.ip) + '</td><td class=\"muted\">' + esc(e.user) + '</td>' +",
+  "      '<td>' + esc(e.action) + '</td><td class=\"muted\">' + esc(e.target) + '</td>' +",
+  "      '<td class=\"muted\">' + esc(e.result) + '</td></tr>';",
+  "  }).join('') || '<tr><td colspan=\"6\" class=\"muted\">暂无记录</td></tr>';",
+  "  document.getElementById('audit').innerHTML = rows;",
+  "}",
+  "function loadAudit(){",
+  "  fetch('/admin/api/audit?limit=50', {headers:{'x-csrf':csrf}}).then(function(r){ return r.ok ? r.json() : {entries:[]}; })",
+  "    .then(function(d){ renderAudit(d.entries); }).catch(function(){});",
+  "}",
   "function load(){",
   "  fetch('/admin/api/board', {headers:{'x-csrf':csrf}}).then(function(r){",
   "    if (r.status === 401) { location.href = '/admin'; return null; }",
   "    return r.json();",
-  "  }).then(function(b){ if (b) render(b); }).catch(function(e){ alert('加载失败：' + e.message); });",
+  "  }).then(function(b){ if (b) { render(b); loadAudit(); } }).catch(function(e){ alert('加载失败：' + e.message); });",
   "}",
   "document.addEventListener('click', function(ev){",
   "  var btn = ev.target.closest('button[data-act]');",
@@ -315,6 +371,7 @@ function panelPage(user) {
     "<main>" +
     "<section><h2>成员</h2><table><thead><tr><th>昵称</th><th>成员 ID</th><th>加入时间</th><th>操作</th></tr></thead><tbody id=\"members\"></tbody></table></section>" +
     "<section><h2>任务</h2><table><thead><tr><th>标题 / 客户</th><th>状态</th><th>负责人</th><th>到期</th><th>操作</th></tr></thead><tbody id=\"tasks\"></tbody></table></section>" +
+    "<section><h2>最近操作（审计）</h2><table><thead><tr><th>时间</th><th>来源 IP</th><th>账号</th><th>动作</th><th>对象</th><th>结果</th></tr></thead><tbody id=\"audit\"></tbody></table></section>" +
     "<section><h2>危险操作</h2><div style=\"padding:14px\" class=\"row\">" +
     "<button id=\"reset-tasks\" class=\"danger\">清空全部任务（保留成员）</button>" +
     "<button id=\"reset-all\" class=\"danger\">重置整个团队（成员+任务）</button>" +
@@ -343,9 +400,11 @@ function handle(req, res, ctx) {
       const okPass = eq(String(form.password || ""), ADMIN_PASSWORD);
       if (!okUser || !okPass) {
         noteFailure(ip);
+        audit(ctx, req, String(form.user || "").slice(0, 32), "login-fail", "", "denied");
         return html(res, 401, loginPage("用户名或密码不正确"));
       }
       attempts.delete(ip);
+      audit(ctx, req, ADMIN_USER, "login", "", "ok");
       pruneSessions();
       const csrfToken = crypto.randomBytes(16).toString("hex");
       const sid = crypto.randomBytes(12).toString("hex");
@@ -366,6 +425,7 @@ function handle(req, res, ctx) {
 
   if (req.method === "POST" && path === "/admin/logout") {
     if (current && current.sid) sessions.delete(current.sid);
+    if (current) audit(ctx, req, current.user, "logout", "", "ok");
     return redirect(res, "/admin", {
       "Set-Cookie": [
         cookie(COOKIE, "", req, "HttpOnly; Max-Age=0"),
@@ -380,13 +440,13 @@ function handle(req, res, ctx) {
       const header = String(req.headers["x-csrf"] || "");
       if (!eq(header, current.csrf)) return sendJson(res, 403, { error: "CSRF 校验失败，请刷新页面" });
     }
-    return handleApi(req, res, ctx, path);
+    return handleApi(req, res, ctx, path, current);
   }
 
   return sendJson(res, 404, { error: "接口不存在" });
 }
 
-function handleApi(req, res, ctx, path) {
+function handleApi(req, res, ctx, path, session) {
   const boardView = function (board) {
     return {
       rev: board.rev,
@@ -400,6 +460,12 @@ function handleApi(req, res, ctx, path) {
     return sendJson(res, 200, boardView(board));
   }
 
+  if (req.method === "GET" && path === "/admin/api/audit") {
+    const raw = Number(ctx.url.searchParams.get("limit") || "50");
+    const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.floor(raw), 1), 300) : 50;
+    return sendJson(res, 200, { entries: readAudit(ctx, limit) });
+  }
+
   if (req.method !== "POST") return sendJson(res, 404, { error: "接口不存在" });
 
   return ctx.readBody(req).then(function (body) {
@@ -411,6 +477,7 @@ function handleApi(req, res, ctx, path) {
         if (!ownProp(board.members, id)) return sendJson(res, 404, { error: "成员不存在" });
         delete board.members[id];
         ctx.saveBoard(board);
+        audit(ctx, req, session.user, "member-delete", id, "ok");
         return sendJson(res, 200, { ok: true });
       }
 
@@ -424,6 +491,7 @@ function handleApi(req, res, ctx, path) {
         if (!nickname) return sendJson(res, 400, { error: "昵称不能为空" });
         board.members[id] = Object.assign({}, board.members[id], { nickname: nickname });
         ctx.saveBoard(board);
+        audit(ctx, req, session.user, "member-rename", id + " -> " + nickname, "ok");
         return sendJson(res, 200, { ok: true });
       }
 
@@ -438,6 +506,7 @@ function handleApi(req, res, ctx, path) {
           updatedAt: new Date().toISOString(),
         });
         ctx.saveBoard(board);
+        audit(ctx, req, session.user, "task-delete", existing.title || serverId, "ok");
         return sendJson(res, 200, { ok: true, rev: board.rev });
       }
 
@@ -446,6 +515,7 @@ function handleApi(req, res, ctx, path) {
         if (scope === "all") {
           const fresh = { rev: 0, members: {}, tasks: {} };
           ctx.saveBoard(fresh);
+          audit(ctx, req, session.user, "reset-all", "", "ok");
           return sendJson(res, 200, { ok: true, rev: 0 });
         }
         const now = new Date().toISOString();
@@ -459,6 +529,7 @@ function handleApi(req, res, ctx, path) {
           });
         }
         ctx.saveBoard(board);
+        audit(ctx, req, session.user, "reset-tasks", "", "ok");
         return sendJson(res, 200, { ok: true, rev: board.rev });
       }
 

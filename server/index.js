@@ -193,6 +193,7 @@ const server = http.createServer(async (req, res) => {
       saveBoard: saveBoard,
       withWrite: withWrite,
       readBody: readBody,
+      dataDir: DATA_DIR,
     });
   }
 

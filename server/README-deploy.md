@@ -148,7 +148,7 @@ pm2 save
 - 后台口令与团队 `ACCESS_TOKEN` **完全独立**，页面/接口都不会回显令牌；
 - 会话 Cookie 为 `HttpOnly + SameSite=Strict + HMAC 签名`，8 小时过期；写操作要求 `x-csrf` 头（双提交校验），防跨站伪造；
 - 登录按 IP 限速：5 分钟内 6 次失败后返回 429；
-- 想再加一层，可在宝塔站点配置里对 `/admin` 加 IP 白名单：
+- 后台如果是**给客户用**（IP 会变），不要加 IP 白名单；改为在 Nginx 给 `location = /admin/login` 加 `limit_req`（与 IP 无关的限速）。仅当后台只由固定办公 IP 使用时，才考虑：
   ```nginx
   location /admin {
       allow 你的固定IP;

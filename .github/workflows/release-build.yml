@@ -65,6 +65,37 @@ jobs:
             --target universal-apple-darwin \
             --bundles app,dmg \
             --config '{"build":{"beforeBuildCommand":"pnpm build"}}'
+      - name: 校验通用包（架构 / 最低系统 / 签名）
+        run: |
+          set -euo pipefail
+          APP="app/src-tauri/target/universal-apple-darwin/release/bundle/macos/FreeportHub.app"
+          BIN="$APP/Contents/MacOS/pometodo-desktop"
+          echo "== universal 架构 =="
+          lipo -archs "$BIN"
+          lipo -info "$BIN"
+          echo "== Info.plist =="
+          plutil -p "$APP/Contents/Info.plist" | grep -E 'CFBundleName|CFBundleIdentifier|CFBundleShortVersionString|LSMinimumSystemVersion'
+          echo "== 签名 =="
+          codesign -dv --verbose=2 "$BIN" 2>&1 | head -12
+          echo "== 校验：必须同时含 x86_64 与 arm64 =="
+          lipo -archs "$BIN" | grep -q x86_64
+          lipo -archs "$BIN" | grep -q arm64
+      - name: 构建 Intel（x86_64）专用 DMG
+        working-directory: app
+        run: |
+          pnpm exec tauri build \
+            --target x86_64-apple-darwin \
+            --bundles dmg \
+            --config '{"build":{"beforeBuildCommand":""}}'
+      - name: 校验 Intel 包
+        run: |
+          set -euo pipefail
+          APP="app/src-tauri/target/x86_64-apple-darwin/release/bundle/macos/FreeportHub.app"
+          BIN="$APP/Contents/MacOS/pometodo-desktop"
+          echo "== intel 架构 =="
+          lipo -archs "$BIN"
+          lipo -archs "$BIN" | grep -q x86_64
+          plutil -p "$APP/Contents/Info.plist" | grep -E 'LSMinimumSystemVersion'
       - name: 收集产物
         id: collect
         run: |
@@ -72,6 +103,7 @@ jobs:
           VER=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
           mkdir -p out
           cp app/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg "out/FreeportHub-${VER}-macos-universal.dmg"
+          cp app/src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg "out/FreeportHub-${VER}-macos-intel.dmg"
           ls -lh out
           shasum -a 256 out/*.dmg | tee out/SHA256-macos.txt
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
@@ -91,7 +123,7 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --notes "FreeportHub $TAG"
           fi
-          gh release upload "$TAG" out/FreeportHub-*-macos-universal.dmg --clobber
+          gh release upload "$TAG" out/FreeportHub-*-macos-universal.dmg out/FreeportHub-*-macos-intel.dmg --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name'
 
   ios:

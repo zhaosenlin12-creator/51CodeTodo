@@ -33,6 +33,14 @@ const ADMIN_SECRET =
     .digest("hex");
 
 const attempts = new Map(); // ip -> { count, first }
+const sessions = new Map(); // sid -> expMs（登出即删，重启后全部失效）
+
+function pruneSessions() {
+  const now = Date.now();
+  for (const [sid, exp] of sessions) {
+    if (exp <= now) sessions.delete(sid);
+  }
+}
 
 function enabled() {
   return ADMIN_PASSWORD.length > 0;
@@ -40,6 +48,10 @@ function enabled() {
 
 function sign(payload) {
   return crypto.createHmac("sha256", ADMIN_SECRET).update(payload).digest("base64url");
+}
+
+function ownProp(obj, key) {
+  return !!obj && typeof obj === "object" && Object.prototype.hasOwnProperty.call(obj, key);
 }
 
 function eq(a, b) {
@@ -61,7 +73,10 @@ function cookies(req) {
 
 function isHttps(req) {
   if (req.socket && req.socket.encrypted) return true;
-  return String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() === "https";
+  const host = String(req.headers.host || "");
+  // 本机回环调试不加 Secure，其余一律加（反代没传 X-Forwarded-Proto 也不会漏）
+  if (/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return false;
+  return true;
 }
 
 function cookie(name, value, req, extra) {
@@ -75,17 +90,26 @@ function session(req) {
   const raw = cookies(req)[COOKIE];
   if (!raw) return null;
   const parts = raw.split("|");
-  if (parts.length !== 4) return null;
-  const [user, exp, csrf, sig] = parts;
+  if (parts.length !== 5) return null;
+  const [user, exp, csrf, sid, sig] = parts;
   if (!/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
-  if (!eq(sig, sign(user + "|" + exp + "|" + csrf))) return null;
+  if (!eq(sig, sign(user + "|" + exp + "|" + csrf + "|" + sid))) return null;
   if (!eq(user, ADMIN_USER)) return null;
-  return { user: user, csrf: csrf };
+  if (!sessions.has(sid)) return null;
+  return { user: user, csrf: csrf, sid: sid };
 }
 
 function clientIp(req) {
-  const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
-  return fwd || (req.socket && req.socket.remoteAddress) || "unknown";
+  // Nginx 的 $remote_addr 会写进 x-real-ip；X-Forwarded-For 客户端可以伪造，
+  // 因此只取最后一段（由离我们最近的反代追加），并优先采用 x-real-ip。
+  const real = String(req.headers["x-real-ip"] || "").trim();
+  if (real) return real;
+  const chain = String(req.headers["x-forwarded-for"] || "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
+  if (chain.length) return chain[chain.length - 1];
+  return (req.socket && req.socket.remoteAddress) || "unknown";
 }
 
 function loginBlocked(ip) {
@@ -107,6 +131,16 @@ function noteFailure(ip) {
   }
 }
 
+function sendJson(res, code, payload) {
+  const body = JSON.stringify(payload);
+  res.writeHead(code, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  res.end(body);
+}
+
 function html(res, code, body) {
   res.writeHead(code, {
     "Content-Type": "text/html; charset=utf-8",
@@ -126,10 +160,14 @@ function redirect(res, location, extraHeaders) {
 function readForm(req) {
   return new Promise(function (resolve, reject) {
     let size = 0;
+    let settled = false;
     const chunks = [];
     req.on("data", function (chunk) {
+      if (settled) return;
       size += chunk.length;
       if (size > 64 * 1024) {
+        settled = true;
+        chunks.length = 0;
         reject(new Error("表单过大"));
         return;
       }
@@ -286,7 +324,7 @@ function panelPage(user) {
 
 function handle(req, res, ctx) {
   const url = ctx.url;
-  if (!enabled()) return ctx.json(res, 404, { error: "接口不存在" });
+  if (!enabled()) return sendJson(res, 404, { error: "接口不存在" });
 
   const path = url.pathname;
   const current = session(req);
@@ -306,9 +344,12 @@ function handle(req, res, ctx) {
         return html(res, 401, loginPage("用户名或密码不正确"));
       }
       attempts.delete(ip);
+      pruneSessions();
       const csrfToken = crypto.randomBytes(16).toString("hex");
+      const sid = crypto.randomBytes(12).toString("hex");
       const exp = Date.now() + TTL_MS;
-      const payload = ADMIN_USER + "|" + exp + "|" + csrfToken;
+      sessions.set(sid, exp);
+      const payload = ADMIN_USER + "|" + exp + "|" + csrfToken + "|" + sid;
       const value = payload + "|" + sign(payload);
       return redirect(res, "/admin", {
         "Set-Cookie": [
@@ -322,6 +363,7 @@ function handle(req, res, ctx) {
   }
 
   if (req.method === "POST" && path === "/admin/logout") {
+    if (current && current.sid) sessions.delete(current.sid);
     return redirect(res, "/admin", {
       "Set-Cookie": [
         cookie(COOKIE, "", req, "HttpOnly; Max-Age=0"),
@@ -331,15 +373,15 @@ function handle(req, res, ctx) {
   }
 
   if (path.indexOf("/admin/api/") === 0) {
-    if (!current) return ctx.json(res, 401, { error: "未授权" });
+    if (!current) return sendJson(res, 401, { error: "未授权" });
     if (req.method === "POST") {
       const header = String(req.headers["x-csrf"] || "");
-      if (!eq(header, current.csrf)) return ctx.json(res, 403, { error: "CSRF 校验失败，请刷新页面" });
+      if (!eq(header, current.csrf)) return sendJson(res, 403, { error: "CSRF 校验失败，请刷新页面" });
     }
     return handleApi(req, res, ctx, path);
   }
 
-  return ctx.json(res, 404, { error: "接口不存在" });
+  return sendJson(res, 404, { error: "接口不存在" });
 }
 
 function handleApi(req, res, ctx, path) {
@@ -353,10 +395,10 @@ function handleApi(req, res, ctx, path) {
 
   if (req.method === "GET" && path === "/admin/api/board") {
     const board = ctx.loadBoard();
-    return ctx.json(res, 200, boardView(board));
+    return sendJson(res, 200, boardView(board));
   }
 
-  if (req.method !== "POST") return ctx.json(res, 404, { error: "接口不存在" });
+  if (req.method !== "POST") return sendJson(res, 404, { error: "接口不存在" });
 
   return ctx.readBody(req).then(function (body) {
     return ctx.withWrite(function () {
@@ -364,10 +406,10 @@ function handleApi(req, res, ctx, path) {
 
       if (path === "/admin/api/member-delete") {
         const id = String(body.memberId || "");
-        if (!board.members[id]) return ctx.json(res, 404, { error: "成员不存在" });
+        if (!ownProp(board.members, id)) return sendJson(res, 404, { error: "成员不存在" });
         delete board.members[id];
         ctx.saveBoard(board);
-        return ctx.json(res, 200, { ok: true });
+        return sendJson(res, 200, { ok: true });
       }
 
       if (path === "/admin/api/member-rename") {
@@ -376,17 +418,17 @@ function handleApi(req, res, ctx, path) {
           .replace(/[\x00-\x1f\x7f]/g, "")
           .trim()
           .slice(0, 24);
-        if (!board.members[id]) return ctx.json(res, 404, { error: "成员不存在" });
-        if (!nickname) return ctx.json(res, 400, { error: "昵称不能为空" });
+        if (!ownProp(board.members, id)) return sendJson(res, 404, { error: "成员不存在" });
+        if (!nickname) return sendJson(res, 400, { error: "昵称不能为空" });
         board.members[id] = Object.assign({}, board.members[id], { nickname: nickname });
         ctx.saveBoard(board);
-        return ctx.json(res, 200, { ok: true });
+        return sendJson(res, 200, { ok: true });
       }
 
       if (path === "/admin/api/task-delete") {
         const serverId = String(body.serverId || "");
-        const existing = board.tasks[serverId];
-        if (!existing || existing.deleted) return ctx.json(res, 404, { error: "任务不存在或已删除" });
+        const existing = ownProp(board.tasks, serverId) ? board.tasks[serverId] : null;
+        if (!existing || existing.deleted) return sendJson(res, 404, { error: "任务不存在或已删除" });
         board.rev += 1;
         board.tasks[serverId] = Object.assign({}, existing, {
           deleted: true,
@@ -394,7 +436,7 @@ function handleApi(req, res, ctx, path) {
           updatedAt: new Date().toISOString(),
         });
         ctx.saveBoard(board);
-        return ctx.json(res, 200, { ok: true, rev: board.rev });
+        return sendJson(res, 200, { ok: true, rev: board.rev });
       }
 
       if (path === "/admin/api/reset") {
@@ -402,7 +444,7 @@ function handleApi(req, res, ctx, path) {
         if (scope === "all") {
           const fresh = { rev: 0, members: {}, tasks: {} };
           ctx.saveBoard(fresh);
-          return ctx.json(res, 200, { ok: true, rev: 0 });
+          return sendJson(res, 200, { ok: true, rev: 0 });
         }
         const now = new Date().toISOString();
         for (const key of Object.keys(board.tasks)) {
@@ -415,11 +457,16 @@ function handleApi(req, res, ctx, path) {
           });
         }
         ctx.saveBoard(board);
-        return ctx.json(res, 200, { ok: true, rev: board.rev });
+        return sendJson(res, 200, { ok: true, rev: board.rev });
       }
 
-      return ctx.json(res, 404, { error: "接口不存在" });
+      return sendJson(res, 404, { error: "接口不存在" });
     });
+  }).catch(function (err) {
+    // 请求体过大 / JSON 非法 / 客户端中断：一律回结构化错误，绝不让 Promise 拒绝逃逸
+    const status = err && typeof err.status === "number" ? err.status : 400;
+    const message = err && err.message ? String(err.message) : "请求处理失败";
+    if (!res.writableEnded && !res.destroyed) sendJson(res, status, { error: message });
   });
 }
 

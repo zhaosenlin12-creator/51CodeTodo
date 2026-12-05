@@ -111,11 +111,16 @@ function makeHttpError(status, message) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let settled = false;
     const chunks = [];
     req.on("data", (chunk) => {
+      if (settled) return;
       size += chunk.length;
       if (size > MAX_BODY) {
-        req.pause();
+        // 超限：立刻停止累积并只 reject 一次；剩余数据由 Node 直接丢弃，
+        // 不 pause/destroy，保证还能干净地回 413，也不会产生未处理的 Promise 拒绝。
+        settled = true;
+        chunks.length = 0;
         reject(makeHttpError(413, "请求体过大（上限 1MB）"));
         return;
       }
@@ -131,6 +136,8 @@ function readBody(req) {
       if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
         return reject(makeHttpError(400, "请求体必须是 JSON 对象"));
       }
+      if (settled) return;
+      settled = true;
       resolve(parsed);
     });
     req.on("error", reject);

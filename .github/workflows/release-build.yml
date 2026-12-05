@@ -278,6 +278,37 @@ jobs:
         shell: bash
         run: |
           pnpm exec tauri build --bundles nsis --config '{"build":{"beforeBuildCommand":"pnpm build"}}'
+      - name: 构建免安装便携版（单 exe）
+        working-directory: app
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec tauri build --no-bundle --config '{"build":{"beforeBuildCommand":""}}'
+          find src-tauri/target/release -maxdepth 1 -name '*.exe' -print -exec ls -lh {} \;
+      - name: 打包便携版 zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./app/src-tauri/tauri.conf.json').version")
+          EXE=$(find app/src-tauri/target/release -maxdepth 1 -name '*.exe' | head -1)
+          if [ -z "$EXE" ]; then echo "未找到 exe 产物"; exit 1; fi
+          echo "using $EXE"
+          mkdir -p out/portable
+          cp "$EXE" out/portable/FreeportHub.exe
+          printf '%s\n' \
+            "FreeportHub 免安装便携版" \
+            "" \
+            "1. 解压后双击 FreeportHub.exe 直接运行，不需要安装。" \
+            "2. 数据位置：%LOCALAPPDATA%\\com.pome.todo\\data（删除该文件夹即彻底清理本机数据）。" \
+            "3. 首次运行若被 Windows 拦截：" \
+            "   - 右键 FreeportHub.exe → 属性 → 勾选「解除锁定」→ 确定；" \
+            "   - 检查「Windows 安全中心 → 应用和浏览器控制 → 智能应用控制」是否为开启（开启会拦截未签名程序）。" \
+            "4. 需要 WebView2 运行时（Windows 11 自带；Windows 10 缺失时装 Microsoft Edge WebView2 Runtime）。" \
+            > out/portable/说明.txt
+          cd out/portable
+          powershell -NoProfile -Command "Compress-Archive -Path 'FreeportHub.exe','说明.txt' -DestinationPath \"../FreeportHub-${VER}-windows-portable.zip\" -Force"
+          cd ../..
+          ls -lh out/*.zip
       - name: 收集产物
         id: collect
         shell: bash
@@ -306,5 +337,5 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --notes "FreeportHub $TAG"
           fi
-          gh release upload "$TAG" out/FreeportHub-*-setup.exe --clobber
+          gh release upload "$TAG" out/FreeportHub-*-setup.exe out/FreeportHub-*-windows-portable.zip --clobber
           gh release view "$TAG" --json assets --jq '.assets[].name'

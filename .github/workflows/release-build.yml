@@ -90,12 +90,14 @@ jobs:
       - name: 校验 Intel 包
         run: |
           set -euo pipefail
-          APP="app/src-tauri/target/x86_64-apple-darwin/release/bundle/macos/FreeportHub.app"
-          BIN="$APP/Contents/MacOS/pometodo-desktop"
+          # 只打 dmg 时 Tauri 会清理临时 .app，因此直接校验 release 目录里的可执行文件
+          BIN="app/src-tauri/target/x86_64-apple-darwin/release/pometodo-desktop"
           echo "== intel 架构 =="
           lipo -archs "$BIN"
           lipo -archs "$BIN" | grep -q x86_64
-          plutil -p "$APP/Contents/Info.plist" | grep -E 'LSMinimumSystemVersion'
+          DMG=$(ls app/src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg | head -1)
+          echo "== intel dmg =="
+          ls -lh "$DMG"
       - name: 收集产物
         id: collect
         run: |

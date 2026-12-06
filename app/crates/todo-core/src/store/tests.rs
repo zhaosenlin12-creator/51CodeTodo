@@ -534,6 +534,29 @@ fn upsert_remote_deduplicates_by_server_id_and_updates_snapshot() {
 }
 
 #[test]
+fn upsert_remote_keeps_local_urgent_flag_until_task_completes() {
+    let mut repo = TodoRepository::open_in_memory().unwrap();
+    let task = repo
+        .upsert_remote(&remote_task("s_urgent", "加急任务", "pending", "2026-10-22T01:00:00Z", 1))
+        .unwrap();
+    let flagged = repo.set_urgent(&task.id, true).unwrap();
+    assert!(flagged.urgent_at.is_some());
+
+    // 远端再次下发同一条（服务端不携带 urgent 字段）时，本地加急标记不能被清掉
+    let synced = repo
+        .upsert_remote(&remote_task("s_urgent", "加急任务", "pending", "2026-10-22T02:00:00Z", 2))
+        .unwrap();
+    assert_eq!(synced.id, flagged.id);
+    assert!(synced.urgent_at.is_some(), "同步后加急标记被清空");
+
+    // 远端把它置为已完成时，加急才清空（与本地 set_status 行为一致）
+    let done = repo
+        .upsert_remote(&remote_task("s_urgent", "加急任务", "completed", "2026-10-22T03:00:00Z", 3))
+        .unwrap();
+    assert!(done.urgent_at.is_none());
+}
+
+#[test]
 fn mark_remote_deleted_hides_task_and_tombstones_then_revives_on_newer_upsert() {
     let mut repo = TodoRepository::open_in_memory().unwrap();
     let task = repo

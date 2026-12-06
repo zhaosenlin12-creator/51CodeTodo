@@ -918,7 +918,8 @@ impl TodoRepository {
             Some(local_id) => {
                 tx.execute(
                     "UPDATE todo_tasks SET title=?2, note=?3, customer_name=?4, status=?5,
-                        due_at=?6, completed_at=?7, urgent_at=NULL,
+                        due_at=?6, completed_at=?7,
+                        urgent_at=CASE WHEN ?5='completed' THEN NULL ELSE urgent_at END,
                         deleted_at=NULL, updated_at=?8, version=version+1
                      WHERE id=?1",
                     params![local_id, task.title.trim(), task.note.trim(), task.customer_name.trim(),

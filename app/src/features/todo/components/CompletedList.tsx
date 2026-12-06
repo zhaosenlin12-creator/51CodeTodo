@@ -27,18 +27,32 @@ export default function CompletedList({ recent, archived, archive, onArchive, re
     setLimit(value => Math.max(value, items.findIndex(task => task.id === focusTaskId) + 1));
   }, [focusTaskId, archive, groups]);
   const count = (items: TodoDisplayGroup[]) => items.reduce((sum, group) => sum + group.tasks.length, 0);
+  const recentCount = count(recent);
+  const archivedCount = count(archived);
   let shown = 0;
+
   if (!groups.length) {
+    // 最近 7 天没有完成记录、但归档里有：给出可点击的入口，避免“已完成 1 却看不到任务”。
+    if (!archive && archivedCount > 0) {
+      return <div className="page-empty-compact">
+        <div className="empty-icon-compact">{todoIcons.todo}</div>
+        <span>最近 7 天没有完成记录，更早的记录在归档里</span>
+        <button className="todo-lite-button" type="button" onClick={onArchive}>查看归档 {archivedCount} 条</button>
+      </div>;
+    }
     return <div className="page-empty-compact">
       <div className="empty-icon-compact">{todoIcons.todo}</div>
-      <span>{"暂无"}</span>
+      <span>{archive ? "归档里暂时没有记录" : "暂无"}</span>
     </div>;
   }
+
   return <div className="todo-list todo-completed-list" ref={listRef}>
-    {/* 空列表不显示汇总行，避免"最近 7 天完成 0"的无效信息；仍有归档记录时保留入口。 */}
-    {!archive && (recent.length > 0 || archived.length > 0) && <h2 className="todo-group-title todo-completed-summary tone-completed">
-      <b aria-hidden="true" />最近 7 天完成<span>{count(recent)}</span><i aria-hidden="true" />
-      <button className="todo-completed-archive" type="button" onClick={onArchive} disabled={!archived.length}>归档 <span>{count(archived)}</span></button>
+    {/* 空列表不显示汇总行，避免“最近 7 天完成 0”的无效信息；仍有归档记录时保留入口。 */}
+    {!archive && (recentCount > 0 || archivedCount > 0) && <h2 className="todo-group-title todo-completed-summary tone-completed">
+      <b aria-hidden="true" />最近 7 天完成<span>{recentCount}</span><i aria-hidden="true" />
+      {archivedCount > 0
+        ? <button className="todo-completed-archive" type="button" onClick={onArchive}>归档 <span>{archivedCount}</span></button>
+        : <span className="todo-completed-archive-empty">暂无更早记录</span>}
     </h2>}
     {!groups.length && <div className="page-empty-compact">
       <div className="empty-icon-compact">{todoIcons.todo}</div>

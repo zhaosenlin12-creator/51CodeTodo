@@ -1103,3 +1103,6 @@
   .todo-dialog-date-grid{grid-template-columns:1fr !important}
   .dialog-input,.dialog-textarea{font-size:16px !important}
 }
+
+.pometodo-todo .todo-completed-archive-empty{font:400 11.5px/16px var(--font);color:var(--text-muted);padding:0 4px;}
+

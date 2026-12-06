@@ -50,6 +50,12 @@ export const settingsTexts = {
 
   sceneGroup: "场景切换",
   quickDueGroupNeutral: "日期标签",
+  categoryGroup: "任务分类",
+  categoryHint: "新增任务时这些标签可一键填入分类（最多 12 个，每个 1–12 个字）",
+  categoryAdd: "＋ 添加分类",
+  categoryPlaceholder: "例如：设计 / 开发 / 客户跟进",
+  categoryEmpty: "还没有常用分类，添加后新增任务时可一键选择。",
+  categorySaved: "已更新常用分类",
   quickDueAdd: "＋ 添加",
   quickDueLabelField: "标签名",
   quickDueDaysField: "天数",

@@ -15,6 +15,28 @@ export interface InvalidTimeInput {
 }
 
 export const QUICK_DUE_MAX_OPTIONS = 12;
+export const CATEGORY_PRESET_MAX_OPTIONS = 12;
+export const CATEGORY_PRESET_MAX_LENGTH = 12;
+
+/** 校验常用分类名：1–12 个字、与已有项不重复（忽略大小写）。 */
+export function validateCategoryPreset(
+  value: string,
+  existing: readonly string[],
+): { ok: true; value: string } | { ok: false; error: string } {
+  const text = value.trim();
+  if (!text) return { ok: false, error: "分类名不能为空" };
+  if ([...text].length > CATEGORY_PRESET_MAX_LENGTH) {
+    return { ok: false, error: `分类名最多 ${CATEGORY_PRESET_MAX_LENGTH} 个字` };
+  }
+  const lowered = text.toLowerCase();
+  if (existing.some((item) => item.trim().toLowerCase() === lowered)) {
+    return { ok: false, error: "这个分类已经存在" };
+  }
+  if (existing.length >= CATEGORY_PRESET_MAX_OPTIONS) {
+    return { ok: false, error: `最多保留 ${CATEGORY_PRESET_MAX_OPTIONS} 个分类` };
+  }
+  return { ok: true, value: text };
+}
 export const QUICK_DUE_MAX_LABEL_LENGTH = 12;
 export const CUSTOMER_MAX_DISPLAY_LENGTH = 100;
 

@@ -20,7 +20,7 @@ import UpdatePanel from "./UpdatePanel";
 
 interface AppInfo {
   dataDirectory: string; theme: SettingsTheme; version: string; serviceMode: "byok" | "official";
-  quickDueOptions: QuickDueSetting[]; customers: CustomerSetting[]; closeAction: "tray" | "exit"; floatingBallEnabled: boolean; customerLabel: string;
+  quickDueOptions: QuickDueSetting[]; customers: CustomerSetting[]; closeAction: "tray" | "exit"; floatingBallEnabled: boolean; customerLabel: string; categoryPresets: string[];
   panelOpacity: number; windowLevel: string; platform?: string;
 }
 interface OpenRequest { taskId?: string; settings: boolean; pending?: boolean; requestId: number }
@@ -259,7 +259,7 @@ export function AppShell() {
   const onSettingsChanged = useCallback((snapshot: SettingsSnapshot) => {
     void refreshSmartArrange();
     setInfo(current => ({ serviceMode: current?.serviceMode ?? "byok", dataDirectory: snapshot.dataDirectory, theme: snapshot.settings.theme, version: snapshot.version,
-      customers: snapshot.customers, quickDueOptions: snapshot.settings.quickDueOptions, closeAction: snapshot.settings.closeAction,
+      customers: snapshot.customers, quickDueOptions: snapshot.settings.quickDueOptions, categoryPresets: snapshot.settings.categoryPresets ?? [], closeAction: snapshot.settings.closeAction,
       floatingBallEnabled: snapshot.settings.floatingBallEnabled, customerLabel: snapshot.settings.customerLabel,
       panelOpacity: snapshot.settings.panelOpacity ?? 100, windowLevel: snapshot.settings.windowLevel ?? "normal" }));
     setRefreshRequest((value) => value + 1);
@@ -330,7 +330,7 @@ export function AppShell() {
           <div className="pome-page" hidden={settingsOpen || updateOpen} inert={settingsOpen || updateOpen || undefined}>
             <TodoPage services={todoServices} smartArrangeAvailable={smartArrange?.available ?? false} smartArrangeLabel={service.entry.label} smartArrangeTone={service.entry.tone} onEnableSmartArrange={service.openEntry} onBusyChange={setTodoBusy} onEditorOpenChange={setTodoEditorOpen}
               loginPanel={service.editorContent}
-              systemMessage={actionError} onDismissSystemMessage={() => setActionError(null)} onOpenAttachment={openAttachment} onImportAttachment={importAttachment} pendingRequest={pendingRequest} active={!settingsOpen && !updateOpen} refreshRequest={refreshRequest} quickDueOptions={JSON.stringify(info.quickDueOptions)} customerSuggestions={info.customers.map((customer) => customer.displayName)} customerLabel={info.customerLabel} focusTaskRequest={focusTaskRequest}
+              systemMessage={actionError} onDismissSystemMessage={() => setActionError(null)} onOpenAttachment={openAttachment} onImportAttachment={importAttachment} pendingRequest={pendingRequest} active={!settingsOpen && !updateOpen} refreshRequest={refreshRequest} quickDueOptions={JSON.stringify(info.quickDueOptions)} customerSuggestions={info.customers.map((customer) => customer.displayName)} customerLabel={info.customerLabel} categoryPresets={info.categoryPresets} focusTaskRequest={focusTaskRequest}
               syncBoard={{ memberId: syncSnapshot?.memberId ?? null, members: syncSnapshot?.members ?? [], setAssignee: handleSetAssignee }} />
           </div>
           {settingsOpen && <div className="pome-page" hidden={updateOpen} inert={updateOpen || undefined}>

@@ -38,7 +38,7 @@ import { clipboardIntent } from "./smartArrange";
 import { statusBarHint } from "./statusHint";
 import type { SmartArrangeEntryTone } from "../../extensions/types";
 
-type HostedTodoPageProps = TodoPageProps & SystemStatusProps & { onOpenAttachment?: (path: string) => Promise<void>; onImportAttachment?: (png: string) => Promise<string>; pendingRequest?: number; smartArrangeAvailable?: boolean; smartArrangeLabel?: string; smartArrangeTone?: SmartArrangeEntryTone; onEnableSmartArrange?: () => void; loginPanel?: ReactNode; onEditorOpenChange?: (open: boolean) => void; onBusyChange?: (busy: boolean) => void; customerLabel?: string };
+type HostedTodoPageProps = TodoPageProps & SystemStatusProps & { onOpenAttachment?: (path: string) => Promise<void>; onImportAttachment?: (png: string) => Promise<string>; pendingRequest?: number; smartArrangeAvailable?: boolean; smartArrangeLabel?: string; smartArrangeTone?: SmartArrangeEntryTone; onEnableSmartArrange?: () => void; loginPanel?: ReactNode; onEditorOpenChange?: (open: boolean) => void; onBusyChange?: (busy: boolean) => void; customerLabel?: string; categoryPresets?: string[] };
 export type TodoPageComponent = (props: HostedTodoPageProps) => ReactElement;
 
 interface DraftNoticeState {
@@ -59,7 +59,7 @@ function createEmptyDraft(): TodoDraftFields {
   };
 }
 
-export default function TodoPage({ services, onOpenAttachment, onImportAttachment, systemMessage, onDismissSystemMessage, pendingRequest = 0, quickDueOptions, focusTaskRequest, active = true, refreshRequest = 0, customerSuggestions = [], customerLabel = "来源", smartArrangeAvailable = false, smartArrangeLabel, smartArrangeTone, onEnableSmartArrange, loginPanel, onEditorOpenChange, onBusyChange, syncBoard }: HostedTodoPageProps): ReactElement {
+export default function TodoPage({ services, onOpenAttachment, onImportAttachment, systemMessage, onDismissSystemMessage, pendingRequest = 0, quickDueOptions, focusTaskRequest, active = true, refreshRequest = 0, customerSuggestions = [], customerLabel = "来源", categoryPresets = [], smartArrangeAvailable = false, smartArrangeLabel, smartArrangeTone, onEnableSmartArrange, loginPanel, onEditorOpenChange, onBusyChange, syncBoard }: HostedTodoPageProps): ReactElement {
   const wordPack: TodoWordPack = wordPackFor(customerLabel);
   const dueWords = dueWordsFor(wordPack.dueWord);
   const showingLogin = Boolean(loginPanel);
@@ -750,7 +750,7 @@ export default function TodoPage({ services, onOpenAttachment, onImportAttachmen
   const editor = <TodoDialog
     editing={editingId !== null} draft={draft}
     titleError={titleError} recognitionView={recognitionView} notePulse={notePulse}
-    quickDueOptions={dueDateShortcuts} customerSuggestions={customerSuggestions} customerLabel={customerLabel}
+    quickDueOptions={dueDateShortcuts} customerSuggestions={customerSuggestions} customerLabel={customerLabel} categoryPresets={categoryPresets}
     attachmentThumbs={attachmentThumbs} saving={state.saving} addingAttachment={state.addingAttachment || importingAttachments}
     onCustomerInput={handleCustomerInput} onTitleInput={handleTitleInput}
     onNoteInput={(value) => setDraft((current) => ({ ...current, note: value }))}

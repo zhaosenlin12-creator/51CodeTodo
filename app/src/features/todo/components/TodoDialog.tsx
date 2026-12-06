@@ -64,6 +64,7 @@ interface TodoDialogProps {
   onDueInput: (value: string) => void;
   onReminderInput: (value: string) => void;
   onCategoryInput: (value: string) => void;
+  categoryPresets?: string[];
   onClose: () => void;
   onSave: () => void;
   onDelete: () => void;
@@ -97,6 +98,7 @@ export default function TodoDialog({
   onDueInput,
   onReminderInput,
   onCategoryInput,
+  categoryPresets = [],
   onClose,
   onSave,
   onDelete,
@@ -441,6 +443,20 @@ export default function TodoDialog({
               onChange={(event) => onCategoryInput(event.target.value)}
             />
           </label>
+          {categoryPresets.length > 0 && (
+            <div className="todo-dialog-category-presets" role="group" aria-label="常用分类">
+              {categoryPresets.map((name) => (
+                <button
+                  key={name}
+                  className={`todo-dialog-preset${draft.category.trim() === name ? " on" : ""}`}
+                  type="button"
+                  onClick={() => onCategoryInput(draft.category.trim() === name ? "" : name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
           <label className="todo-dialog-field">
             <span className="todo-dialog-label">备注</span>
             <textarea

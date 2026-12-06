@@ -18,6 +18,8 @@ export interface AppSettings {
   dailyReminderEnabled: boolean;
   dailyReminderTime: string;
   quickDueOptions: QuickDueSetting[];
+  /** 常用任务分类标签（新增/编辑任务时一键填入；空数组表示不显示快捷标签）。 */
+  categoryPresets?: string[];
   aiProvider: AiProvider;
   /** “客户”字段的显示名（默认“客户”），仅影响界面文案。 */
   customerLabel: string;

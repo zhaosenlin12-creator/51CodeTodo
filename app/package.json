@@ -2,7 +2,7 @@
   "name": "pometodo-desktop",
   "private": true,
   "license": "GPL-3.0-only",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1427 --strictPort",

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "FreeportHub",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "identifier": "com.pome.todo",
   "build": {
     "beforeDevCommand": "corepack pnpm dev",

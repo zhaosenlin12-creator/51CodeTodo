@@ -35,6 +35,9 @@ pub struct AppSettings {
     pub daily_reminder_enabled: bool,
     pub daily_reminder_time: String,
     pub quick_due_options: Vec<QuickDueSetting>,
+    /// 常用任务分类：新增/编辑任务时以标签形式一键填入（0 个则关闭快捷标签）。
+    #[serde(default = "default_category_presets")]
+    pub category_presets: Vec<String>,
     pub ai_provider: String,
     /// “客户”字段的显示名（如“甲方”“项目”），默认“客户”；仅影响界面文案。
     #[serde(default = "default_customer_label")]
@@ -95,6 +98,13 @@ pub struct AppSettings {
     pub sync_enabled: bool,
 }
 
+fn default_category_presets() -> Vec<String> {
+    ["设计", "开发", "客户跟进"]
+        .into_iter()
+        .map(String::from)
+        .collect()
+}
+
 fn default_customer_label() -> String {
     "客户".into()
 }
@@ -149,6 +159,7 @@ impl Default for AppSettings {
                 days,
             })
             .collect(),
+            category_presets: default_category_presets(),
             ai_provider: "deepseek".into(),
             customer_label: "客户".into(),
             panel_opacity: 100,
@@ -311,6 +322,9 @@ impl AppSettings {
         for option in &mut settings.quick_due_options {
             option.label = option.label.trim().into();
         }
+        for item in &mut settings.category_presets {
+            *item = item.trim().to_string();
+        }
         settings.customer_label = settings.customer_label.trim().into();
         settings.floating_ball_skin = settings.floating_ball_skin.trim().into();
         settings.floating_ball_open_on = settings.floating_ball_open_on.trim().into();
@@ -399,6 +413,19 @@ impl AppSettings {
             let label = label.trim();
             if label.is_empty() || label.chars().count() > 12 {
                 return Err("标签名称需为 1–12 个字".into());
+            }
+        }
+        if self.category_presets.len() > 12 {
+            return Err("常用分类最多保留 12 个".into());
+        }
+        let mut category_names = HashSet::new();
+        for item in &self.category_presets {
+            let label = item.trim();
+            if label.is_empty() || label.chars().count() > 12 {
+                return Err("分类名需为 1–12 个字".into());
+            }
+            if !category_names.insert(label.to_lowercase()) {
+                return Err("分类名不能重复".into());
             }
         }
         if self.quick_due_options.is_empty() || self.quick_due_options.len() > 12 {

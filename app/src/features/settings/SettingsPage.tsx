@@ -17,6 +17,7 @@ import ConfirmDialog from "./components/ConfirmDialog";
 import CustomerSection from "./components/CustomerSection";
 import DirectorySection from "./components/DirectorySection";
 import QuickDueSection, { type QuickDueEditorState } from "./components/QuickDueSection";
+import CategoryPresetSection from "./components/CategoryPresetSection";
 import SettingsGroup from "./components/SettingsGroup";
 import SettingsRow from "./components/SettingsRow";
 import ToggleSwitch from "./components/ToggleSwitch";
@@ -330,6 +331,29 @@ export default function SettingsPage({ services, onBack, onChanged, floatingBall
       void core.update({ quickDueOptions: next });
     },
     [core, interactionBusy, quickDueEditor, settings],
+  );
+
+  const categoryPresets = settings?.categoryPresets ?? [];
+
+  const categoryAdd = useCallback(
+    async (name: string): Promise<{ ok: true } | { ok: false; message: string }> => {
+      if (!settings) return { ok: false, message: settingsTexts.saveFailed };
+      if (interactionBusy) return { ok: false, message: settingsTexts.actionBusy };
+      const next = [...(settings.categoryPresets ?? []), name];
+      const result = await core.update({ categoryPresets: next });
+      if (!result.ok) return { ok: false, message: result.message };
+      return { ok: true };
+    },
+    [core, interactionBusy, settings],
+  );
+
+  const categoryRemove = useCallback(
+    (index: number) => {
+      if (!settings || interactionBusy) return;
+      const next = (settings.categoryPresets ?? []).filter((_, item) => item !== index);
+      void core.update({ categoryPresets: next });
+    },
+    [core, interactionBusy, settings],
   );
 
   const renameCustomer = useCallback(
@@ -720,6 +744,14 @@ export default function SettingsPage({ services, onBack, onChanged, floatingBall
             onRemove={quickDueRemove}
           />
         </SettingsGroup>
+          <SettingsGroup title={settingsTexts.categoryGroup} collapsible open={groupOpen("categoryPresets", false)} onOpenChange={(open) => setGroupOpen("categoryPresets", open)}>
+            <CategoryPresetSection
+              options={categoryPresets}
+              busy={interactionBusy}
+              onAdd={categoryAdd}
+              onRemove={categoryRemove}
+            />
+          </SettingsGroup>
 
         {pack.key === "work" && snapshot.customers.length > 0 && (
           <SettingsGroup title={settingsTexts.customerGroup} collapsible open={groupOpen("customer", false)} onOpenChange={(open) => setGroupOpen("customer", open)}>

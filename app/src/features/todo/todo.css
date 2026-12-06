@@ -1106,3 +1106,38 @@
 
 .pometodo-todo .todo-completed-archive-empty{font:400 11.5px/16px var(--font);color:var(--text-muted);padding:0 4px;}
 
+
+/* 常用分类快捷标签 */
+.pometodo-todo .todo-dialog-category-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 2px;
+  padding: 0 2px;
+}
+
+.pometodo-todo .todo-dialog-preset {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 13px;
+  border: 1px solid var(--dialog-line, #e2e2e6);
+  background: transparent;
+  color: var(--text-soft, #5a5a63);
+  font: 400 12.5px/24px var(--font);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+.pometodo-todo .todo-dialog-preset:hover {
+  background: rgba(47, 111, 235, .08);
+  border-color: rgba(47, 111, 235, .42);
+  color: #2f6feb;
+}
+
+.pometodo-todo .todo-dialog-preset.on {
+  background: rgba(47, 111, 235, .12);
+  border-color: rgba(47, 111, 235, .55);
+  color: #2f6feb;
+  font-weight: 600;
+}

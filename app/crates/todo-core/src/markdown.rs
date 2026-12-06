@@ -136,7 +136,11 @@ mod tests {
         assert!(md.contains("## 进行中"));
         assert!(md.contains("## 已完成"));
         assert!(md.contains("交付"));
-        assert!(md.contains("完成 2026-09-07 12:00"));
+        // 完成时间按本机时区渲染：断言用同一转换生成期望值，避免 CI（UTC）与本地时区不一致导致误报
+        let expected_done = super::parse_local("2026-09-07T12:00:00+08:00").expect("parse completed_at");
+        assert!(md.contains(&format!("完成 {expected_done}")), "md 缺少完成时间 {expected_done}");
+        let expected_due = super::parse_local("2026-09-08T00:00:00+08:00").expect("parse due_at");
+        assert!(md.contains(&format!("交付 {expected_due}")));
     }
 
     #[test]

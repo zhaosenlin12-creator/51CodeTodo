@@ -66,6 +66,10 @@ jobs:
         with:
           workspaces: app/src-tauri -> target
           key: macos-universal
+      - name: Rust 单元测试（todo-core：同步/加急/设置校验）
+        working-directory: app
+        run: cargo test -p pometodo-core --locked
+
       - name: 构建 .app + .dmg（Apple Silicon + Intel 通用）
         working-directory: app
         run: |

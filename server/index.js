@@ -250,7 +250,10 @@ const server = http.createServer(async (req, res) => {
       if (body.memberId !== undefined && typeof body.memberId !== "string") {
         return json(res, 400, { error: "memberId 必须是字符串" });
       }
-      const changes = Array.isArray(body.changes) ? body.changes.slice(0, MAX_CHANGES) : [];
+      if (!Array.isArray(body.changes)) {
+        return json(res, 400, { error: "changes \u5fc5\u987b\u662f\u6570\u7ec4" });
+      }
+      const changes = body.changes.slice(0, MAX_CHANGES);
       await withWrite(() => {
         const board = loadBoard();
         let accepted = 0;
